@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Plan de Control y Base de Datos — Enfoque Industrial</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f7fafc;
+      --card:#ffffff;
+      --accent:#0f5670;
+      --accent-2:#ff7b2d;
+      --muted:#6b7280;
+      --muted-2:#94a3b8;
+      --glass: rgba(255,255,255,0.6);
+      /* stripe background variables (angle in deg, stripe size in px, color and opacity) */
+      --stripe-angle: 135deg;
+      --stripe-size: 12px; /* size of colored stripe (and gap will be same) */
+  --stripe-color: rgba(15,86,112,0.12); /* visible blue stripe color (adjusted) */
+      --stripe-bg: linear-gradient(180deg,#f7fbff 0%, #f0f6fb 100%);
+    }
+  html,body{height:100%}
+    /* background: fully striped background (repeating-linear-gradient) — configurable via CSS variables */
+    body{font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;margin:0;color:#071024;-webkit-font-smoothing:antialiased;overflow-y:scroll;background-color:#f0f6fb;background-image: 
+      repeating-linear-gradient(var(--stripe-angle), var(--stripe-color) 0px, var(--stripe-color) var(--stripe-size), transparent var(--stripe-size), transparent calc(var(--stripe-size) * 2)),
+      var(--stripe-bg);
+  background-blend-mode: normal;
+    }
+  /* decorative floating shapes behind content */
+  /* hide SVG decorations when using pure stripes (user requested full striped background) */
+  .bg-decor{display:none}
+  .bg-decor svg{width:100%;height:100%;display:block}
+  /* ensure content is above decorations */
+  .container{position:relative;z-index:2}
+  header{background:linear-gradient(90deg,var(--accent),#123d4f);color:white;padding:22px 18px;box-shadow:0 6px 20px rgba(3,7,18,0.12);position:relative;z-index:3}
+  header::after{content:'';position:absolute;right:20px;top:-20px;width:220px;height:220px;background:radial-gradient(circle at 30% 20%, rgba(255,123,45,0.12), transparent 30%), radial-gradient(circle at 70% 80%, rgba(19,86,112,0.08), transparent 25%);border-radius:50%;transform:rotate(14deg);pointer-events:none}
+  .container{max-width:1400px;margin:26px auto;padding:18px}
+    .title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{margin:0;font-size:1.25rem;font-weight:600;color:#fff}
+    .layout{display:grid;grid-template-columns:1fr;gap:12px}
+    .panel{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 8px 30px rgba(17,24,39,0.04);border:1px solid rgba(11,22,40,0.03)}
+  .split{display:grid;grid-template-columns:1.8fr 360px;gap:16px;align-items:start}
+  /* when aside hidden/collapsed, let main take full width */
+  .split.aside-hidden{grid-template-columns:1fr}
+  .table-wrap{max-height:640px;overflow:auto;border-radius:10px}
+  table{width:100%;border-collapse:collapse;background:transparent}
+    thead th{background:linear-gradient(180deg,#ffffff,#fbfdff);padding:12px;border-bottom:1px solid #eef2f7;position:sticky;top:0;z-index:3;text-transform:uppercase;font-size:0.78rem;letter-spacing:0.6px;color:#334155}
+    th,td{padding:10px 12px;border-bottom:1px solid #f1f5f9;text-align:left;font-size:0.95rem;vertical-align:middle}
+    tbody tr{transition:transform .12s ease,background .12s ease}
+    tbody tr:hover{background:linear-gradient(90deg,rgba(16,24,40,0.02),rgba(16,24,40,0.01));transform:translateY(-2px)}
+    tbody tr:nth-child(even) td{background:transparent}
+    input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #e6eef6;background:#fff}
+    input:focus,select:focus,textarea:focus{outline:none;box-shadow:0 6px 18px rgba(15,86,112,0.08);border-color:var(--accent)}
+    .row{display:flex;gap:10px}
+    .col{flex:1}
+    .btn{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease;font-weight:600}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(15,86,112,0.12)}
+    .btn.secondary{background:#475569}
+    .muted{color:var(--muted);font-size:0.93rem}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    .chip{display:inline-block;padding:6px 10px;background:#f1f8fb;border-radius:999px;color:var(--accent);font-weight:600;font-size:0.85rem}
+    .badge{background:#f3f4f6;padding:6px 10px;border-radius:10px;font-size:0.85rem}
+    .nav-btn{background:transparent;border:2px solid rgba(14,60,80,0.06);padding:8px 12px;border-radius:10px;cursor:pointer}
+    .nav-btn:hover{background:#fbfdff}
+    .hidden{display:none}
+  @media (max-width:1100px){.split{grid-template-columns:1fr}}
+    .cost { text-align: right;white-space:nowrap }
+
+  /* small card style used in summary */
+  .card{background:linear-gradient(180deg,#ffffff,#fbfdff);border:1px solid #eef4fb;border-radius:10px;box-shadow:0 6px 20px rgba(11,22,40,0.03)}
+
+  /* selected row */
+  tbody tr.selected{background:linear-gradient(90deg,rgba(15,86,112,0.04),rgba(15,86,112,0.02));outline:2px solid rgba(15,86,112,0.06)}
+
+    /* modal */
+    .modal { position:fixed; inset:0; background:rgba(2,6,23,0.45); display:flex; align-items:center; justify-content:center; z-index:9999 }
+    .modal.hidden{ display:none }
+    .modal-card{ background:var(--card); padding:22px; border-radius:12px; max-width:920px; width:96%; max-height:90vh; overflow:auto; box-shadow:0 18px 50px rgba(2,6,23,0.16)}
+    .modal-header{ display:flex; justify-content:space-between; align-items:center; gap:8px;border-bottom:1px solid #f1f5f9;padding-bottom:12px }
+    .modal-actions{ display:flex; gap:8px }
+
+    @media print{ body *{visibility:hidden} .print-only, .print-only *{visibility:visible} .print-only{position:fixed;left:0;top:0;width:100%} }
+
+    /* NUEVAS SECCIONES */
+    .spec-section{margin-top:18px;padding:14px;border:1px dashed var(--accent-2);border-radius:12px;background:#fffef8}
+    .spec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
+    .notes-box{margin-top:10px;width:100%;height:120px;padding:10px;border-radius:10px}
+    .spec-title{margin:0 0 6px 0;font-size:1rem}
+    .small-muted{font-size:0.9rem;color:var(--muted-2)}
+
+    /* file input nicer */
+    .badge input[type=file]{display:none}
+    .file-label{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:#fbfbfe;border:1px dashed #e6eef6;color:#334155}
+
+    /* action buttons in table */
+    .td-actions button{margin-right:8px;padding:6px 10px;border-radius:8px;border:none;cursor:pointer}
+    .td-actions .view{background:linear-gradient(180deg,var(--accent),#0d6784);color:white}
+    .td-actions .del{background:#f97373;color:white}
+
+    /* truncation for long fields */
+    td .muted-text{display:inline-block;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <!-- Background decorations (subtle SVG shapes) -->
+  <div class="bg-decor" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1600 900">
+      <defs>
+        <linearGradient id="g1" x1="0" x2="1">
+          <stop offset="0" stop-color="#ffecd2" stop-opacity="0.28"/>
+          <stop offset="1" stop-color="#fcb69f" stop-opacity="0.12"/>
+        </linearGradient>
+        <linearGradient id="g2" x1="0" x2="1">
+          <stop offset="0" stop-color="#c7f0ff" stop-opacity="0.18"/>
+          <stop offset="1" stop-color="#a9e3ff" stop-opacity="0.08"/>
+        </linearGradient>
+      </defs>
+      <rect x="-10" y="-10" width="650" height="650" rx="160" fill="url(#g1)" transform="rotate(-18 200 200)"/>
+      <rect x="950" y="120" width="680" height="520" rx="200" fill="url(#g2)" transform="rotate(12 1280 380)"/>
+      <circle cx="1200" cy="40" r="80" fill="#fff3e7" opacity="0.12"/>
+    </svg>
+  </div>
+  <header>
+    <div class="container title">
+      <div>
+        <h1>Plan de Control y Base de Datos — Enfoque Industrial</h1>
+        <div class="muted">División clara: <strong>Paso 1</strong> Base de datos — <strong>Paso 2</strong> Hoja de Control. Accede con el botón "Ir a Hoja de Control".</div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnGotoControl">Ir a Hoja de Control →</button>
+        <button class="nav-btn" id="btnVolver" style="display:none">← Volver a BD</button>
+      </div>
+    </div>
+  </header>
+
+    <!-- PANEL: Base de datos (Parte 1) -->
+    <section class="panel" id="panelBD">
+      <h2 style="margin-top:0">Base de Datos del Mole — Formato completo (Industrial)</h2>
+      <div class="split">
+        <div>
+          
+          <p class="muted">Registra recetas, molde, número de empleados, variables de proceso separadas (Temperatura, Tiempo, Humedad), plan de control y notas. Compatible con import/export CSV.</p>
+          <div class="actions" style="margin-bottom:10px">
+            <button class="btn" onclick="agregarRegistroBD()">+ Nuevo registro</button>
+            <button class="btn secondary" onclick="generar15Moles()">Generar 15 moles (sim)</button>
+            <button class="nav-btn" onclick="descargarCSV('bd')">Exportar CSV</button>
+            <label class="file-label">Importar CSV
+              <span class="badge">Seleccionar archivo</span>
+              <input type="file" id="fileImport" onchange="importarCSV(event)">
+            </label>
+            <button class="nav-btn" id="btnNormalizeBD" onclick="normalizeAndSaveBD()">Actualizar esquema BD</button>
+            <button class="nav-btn" id="btnToggleAside" onclick="toggleAside()">Ocultar panel</button>
+          </div>
+
+          <div class="summary-cards" style="display:flex;gap:12px;margin-bottom:12px">
+            <div class="card" style="padding:12px;min-width:120px;text-align:center">
+              <div id="cardCount" style="font-size:1.15rem;font-weight:700">0</div>
+              <div class="muted">Registros</div>
+            </div>
+            <div class="card" style="padding:12px;min-width:160px;text-align:center">
+              <div id="cardAvgTemp" style="font-size:1.05rem;font-weight:700">—</div>
+              <div class="muted">Temp promedio (°C)</div>
+            </div>
+            <div class="card" style="padding:12px;min-width:160px;text-align:center">
+              <div id="cardAvgCost" style="font-size:1.05rem;font-weight:700">$0.00</div>
+              <div class="muted">Costo unitario promedio</div>
+            </div>
+            <div class="card" style="padding:12px;min-width:160px;text-align:center">
+              <div id="cardTotalCost" style="font-size:1.05rem;font-weight:700">$0.00</div>
+              <div class="muted">Costo total</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="tablaBD">
+              <thead>
+                <tr>
+                  <!-- ~20 variables, temperatura y tiempo separadas -->
+                  <th>COD</th>
+                  <th>TIPO_MOLE</th>
+                  <th>RECETA</th>
+                  <th>MOLDE</th>
+                  <th>NO_EMPLEADOS</th>
+                  <th>TEMPERATURA (°C)</th>
+                  <th>TIEMPO (min)</th>
+                  <th>HUMEDAD (%)</th>
+                  <th>COSTO_UNITARIO ($/kg)</th>
+                  <th>PESO_FINAL (kg)</th>
+                  <th>COSTO_TOTAL ($)</th>
+                  <th>RENDIMIENTO (%)</th>
+                  <th>RESPONSABLE</th>
+                  <th>TURNO</th>
+                  <th>PLANTA</th>
+                  <th>VISCOSIDAD (cP)</th>
+                  <th>pH</th>
+                  <th>COLOR</th>
+                  <th>TIPO_MOLIENDA</th>
+                  <th>PROVEEDOR</th>
+                  <th>MAQUINARIA</th>
+                  <th>TIPO_COCCION</th>
+                  <th>NIVEL_PICOR</th>
+                  <th>ORIGEN_CACAO</th>
+                  <th>TIPO_GRASA</th>
+                  <th>FECHA_CONTROL_QC</th>
+                  <th>TIPOS_CHILES</th>
+                  <th>TIPO_CHOCOLATE</th>
+                  <th>INGREDIENTES</th>
+                  <th>ORIGEN_INGREDIENTES</th>
+                  <th>GRADO_TOSTADO</th>
+                      <th>FECHA_CADUCIDAD</th>
+                      <th>AROMA</th>
+                      <th>TEXTURA</th>
+                      <th>ALERGENOS</th>
+                      <th>CERTIFICACIONES</th>
+                      <th>BATCH</th>
+                      <th>STORAGE_TEMP</th>
+                      <th>NOTAS</th>
+                      <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside>
+          <div style="margin-bottom:12px">
+            <h3 class="muted">Filtros / Búsqueda</h3>
+            <input id="buscarBD" placeholder="Buscar por tipo, código, proveedor, molde..." oninput="filtrarBD()">
+          </div>
+
+          <div style="margin-bottom:12px">
+            <h3 class="muted">Variables globales</h3>
+            <label class="muted">Turno / Planta</label>
+            <input id="varPlanta" placeholder="Planta A">
+          </div>
+
+          <div>
+            <h3 class="muted">Acciones rápidas</h3>
+            <div class="actions">
+              <button class="btn" onclick="limpiarBD()">Limpiar BD</button>
+              <button class="btn secondary" onclick="seleccionarPrimero()">Cargar primer registro en control</button>
+            </div>
+          </div>
+
+          <div id="previewBD" class="panel" style="margin-top:12px;padding:12px;border-radius:10px;">
+            <h4 style="margin:0 0 8px 0">Vista rápida</h4>
+            <div id="previewContent" class="small-muted">Selecciona un registro para ver detalles.</div>
+          </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Modal imprimible: Hoja de Control individual -->
+    <div id="modalSpec" class="modal hidden" aria-hidden="true">
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3 id="modalSpecTitle" style="margin:0">Hoja de Control — Registro</h3>
+          <div class="modal-actions">
+            <button class="btn" id="btnExportSpec">Exportar CSV</button>
+            <button class="btn secondary" id="btnPrintSpec">Imprimir</button>
+            <button class="nav-btn" id="btnCloseSpec">Cerrar</button>
+          </div>
+        </div>
+        <div id="modalBody" style="margin-top:12px">
+          <!-- Barcode will be inserted here -->
+          <div id="modalBarcode" style="margin-bottom:12px"></div>
+          <div id="modalSpecContent" class="spec-grid small-muted"></div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- PANEL: Hoja de control (Parte 2) -->
+    <section class="panel hidden" id="panelControl">
+      <h2 id="panelControlTitle" style="margin-top:0">Hoja de Control — Proceso, Plan y Registro</h2>
+      <p class="muted">Controles por lote, seguimiento de variables (Temperatura, Tiempo, Humedad, Peso, Costo), y funciones tipo Excel (promedios, desviaciones, exportación).</p>
+
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+        <button class="btn" id="btnPrintControl">Imprimir Hoja (A4)</button>
+        <button class="nav-btn" id="btnExportControlPDF">Descargar PDF (A4)</button>
+        <label style="display:flex;align-items:center;gap:6px;margin-left:8px">Tamaño código:
+          <select id="selectBarcodeSize" style="padding:6px;border-radius:6px;border:1px solid #e6eef6">
+            <option value="160">Pequeño</option>
+            <option value="220" selected>Medio</option>
+            <option value="300">Grande</option>
+          </select>
+        </label>
+      </div>
+
+      <div style="margin-bottom:12px" class="row">
+        <div class="col">
+          <label>Registro BD (código):</label>
+          <select id="selectBD" onchange="cargarDesdeBD()"><option value="">-- seleccionar --</option></select>
+        </div>
+        <div class="col">
+          <label>Nombre del mole (tipo):</label>
+          <input id="controlTipoMole" placeholder="Ej. Poblano" readonly>
+        </div>
+        <div class="col">
+          <label>Molde actual:</label>
+          <input id="controlMolde" placeholder="Ej. Olla rectangular 20L">
+        </div>
+        <div class="col">
+          <label>Operador:</label>
+          <input id="controlOperador" placeholder="Nombre responsable">
+        </div>
+      </div>
+
+      <!-- NUEVA SECCIÓN: Especificaciones completas del mole elegido -->
+      <div class="spec-section" id="specCompleta">
+        <h3 class="spec-title">Especificaciones completas del mole seleccionado</h3>
+        <div id="contenidoEspecificaciones" class="spec-grid small-muted">
+          Seleccione un registro para visualizar las especificaciones completas del mole.
+        </div>
+      </div>
+
+      <h3>Hoja de procesos — pasos</h3>
+      <table id="tablaProcesos">
+        <thead><tr><th>#</th><th>Acción</th><th>Tiempo (min)</th><th>Responsable</th><th>Variables críticas</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div style="margin-top:8px" class="actions"><button class="btn" onclick="agregarPasoControl()">+ Agregar paso</button> <button class="nav-btn" onclick="limpiarProcesos()">Limpiar</button></div>
+
+      <h3 style="margin-top:12px">Plan de Control (HACCP simple) — incluir molde</h3>
+      <table id="tablaPlan">
+        <thead><tr><th>Paso</th><th>Punto crítico</th><th>Límite</th><th>Frecuencia</th><th>Responsable</th><th>Resultado</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div style="margin-top:8px" class="actions"><button class="btn" onclick="agregarPlanControl()">+ Agregar control</button></div>
+
+      <h3 style="margin-top:12px">Registro de lote y mediciones</h3>
+      <div class="row">
+        <input id="regLoteId" placeholder="ID lote" class="col">
+        <input id="regLoteFecha" type="date" class="col">
+        <input id="regLotePorciones" type="number" class="col" value="10">
+      </div>
+      <div style="margin-top:8px" class="row">
+        <input id="regTemp" placeholder="Temp °C">
+        <input id="regTime" placeholder="Tiempo min">
+        <input id="regHum" placeholder="Humedad %">
+      </div>
+      <div style="margin-top:8px" class="row">
+        <input id="regPeso" placeholder="Peso final (kg)">
+        <input id="regCostUnit" placeholder="Costo unitario ($/kg)">
+        <input id="regCostTotal" placeholder="Costo total ($)" readonly>
+      </div>
+      <div style="margin-top:8px" class="actions">
+        <button class="btn" onclick="registrarLoteControl()">Registrar lote</button>
+        <button class="nav-btn" onclick="exportarRegistros()">Exportar registros (CSV)</button>
+      </div>
+
+      <div id="tablaRegistrosControl" style="margin-top:12px" class="table-wrap"></div>
+
+      <!-- NUEVA SECCIÓN: Especificación del Producto -->
+      <div class="spec-section" id="specProducto">
+        <h3 class="spec-title">Especificación del Producto</h3>
+        <div class="spec-grid">
+          <div><label>Color esperado:</label><input id="specColor" placeholder="Oscuro rojizo"></div>
+          <div><label>Textura:</label><input id="specTextura" placeholder="Espesa, homogénea"></div>
+          <div><label>Aroma:</label><input id="specAroma" placeholder="Picante con notas de cacao"></div>
+          <div><label>pH ideal:</label><input id="specPH" placeholder="5.5 - 6.5"></div>
+          <div><label>Viscosidad ideal (cP):</label><input id="specVisc" placeholder="1000 - 1800"></div>
+          <div><label>Nivel de picor esperado:</label><input id="specPicor" placeholder="3 - 6"></div>
+          <div><label>Textura al corte:</label><input id="specCorte" placeholder="Homogénea, sin grumos"></div>
+          <div><label>Humedad objetivo (%):</label><input id="specHum" placeholder="18 - 25"></div>
+            <div><label>Tipos de chiles:</label><input id="specChiles" placeholder="Ancho, Mulato, Chipotle"></div>
+            <div><label>Tipo de chocolate:</label><input id="specChocolate" placeholder="Oscuro 70% / 55%"></div>
+            <div style="grid-column:1/-1"><label>Ingredientes clave:</label><input id="specIngredientes" placeholder="Lista separada por comas"></div>
+            <div><label>Origen ingredientes:</label><input id="specOrigenIng" placeholder="Local / Importado"></div>
+            <div><label>Grado de tostado:</label><input id="specTostado" placeholder="Bajo / Medio / Alto"></div>
+            <div><label>Fecha de caducidad:</label><input id="specCaducidad" type="date"></div>
+        </div>
+      </div>
+
+      <!-- NUEVA SECCIÓN: Notas y Observaciones finales -->
+      <div class="spec-section">
+        <h3 class="spec-title">Notas y Observaciones Finales</h3>
+        <textarea id="specNotasFinales" class="notes-box" placeholder="Registrar observaciones de calidad, ajustes o desviaciones detectadas durante el proceso."></textarea>
+      </div>
+
+      <h3 style="margin-top:12px">Análisis automático (tipo Excel)</h3>
+      <div class="row">
+        <div class="col"><div class="muted">Promedio Temp (últimos 10): <strong id="avgTemp">—</strong></div></div>
+        <div class="col"><div class="muted">Desv. Std Temp: <strong id="stdTemp">—</strong></div></div>
+        <div class="col"><div class="muted">% Fuera de Límite: <strong id="pctFuera">—</strong></div></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer style="text-align:center;color:var(--muted);padding:18px">Interfaz orientada a ingeniería industrial: control, trazabilidad y exportación. Edita cualquier celda y los cálculos se actualizarán.</footer>
+
+  <script>
+    // ---------- Datos y utilidades BD ----------
+    const tbodyBD = document.querySelector('#tablaBD tbody');
+    const selectBD = document.getElementById('selectBD');
+    const btnGoto = document.getElementById('btnGotoControl');
+    const btnVolver = document.getElementById('btnVolver');
+    const panelBD = document.getElementById('panelBD');
+    const panelControl = document.getElementById('panelControl');
+
+  // columnas order mapping for CSV and internal use (extended with additional product specs)
+  const BD_HEADERS = ['COD','TIPO_MOLE','RECETA','MOLDE','NO_EMPLEADOS','TEMPERATURA','TIEMPO','HUMEDAD','COSTO_UNITARIO','PESO_FINAL','COSTO_TOTAL','RENDIMIENTO','RESPONSABLE','TURNO','PLANTA','VISCOSIDAD','PH','COLOR','TIPO_MOLIENDA','PROVEEDOR','MAQUINARIA','TIPO_COCCION','NIVEL_PICOR','ORIGEN_CACAO','TIPO_GRASA','FECHA_CONTROL_QC','TIPOS_CHILES','TIPO_CHOCOLATE','INGREDIENTES','ORIGEN_INGREDIENTES','GRADO_TOSTADO','FECHA_CADUCIDAD','AROMA','TEXTURA','ALERGENOS','CERTIFICACIONES','BATCH','STORAGE_TEMP','NOTAS'];
+
+    function actualizarSelectBD(){
+      const rows = Array.from(tbodyBD.querySelectorAll('tr'));
+      selectBD.innerHTML = '<option value="">-- seleccionar --</option>' + rows.map(r => {
+        const code = (r.children[0] ? r.children[0].textContent.trim() : '');
+        const tipo = (r.children[BD_HEADERS.indexOf('TIPO_MOLE')] ? r.children[BD_HEADERS.indexOf('TIPO_MOLE')].textContent.trim() : '');
+        return `<option value="${code}">${code} — ${tipo}</option>`;
+      }).join('');
+    }
+
+    function crearCelda(val=''){
+      const td = document.createElement('td');
+      td.contentEditable = true;
+      td.textContent = val;
+      return td;
+    }
+
+    function agregarRegistroBD(data){
+      const d = data || {};
+      const tr = document.createElement('tr');
+      // create cells in BD_HEADERS order
+      BD_HEADERS.forEach(h => {
+        const val = d[h] !== undefined ? d[h] : '';
+        const td = crearCelda(val);
+        // make COSTO_TOTAL readonly
+        if (h === 'COSTO_TOTAL') { td.contentEditable = false; td.classList.add('cost'); td.textContent = formatMoney(Number(val)||0); }
+        // costo unitario and peso final should trigger recalculation on input
+        if (h === 'COSTO_UNITARIO' || h === 'PESO_FINAL') {
+          td.oninput = function(){ recalcularCostoFila(this.closest('tr')); };
+        }
+        tr.appendChild(td);
+      });
+      // last column: acciones
+  const tdAcc = document.createElement('td');
+  // View (modal), Delete
+  tdAcc.innerHTML = '<button class="btn" type="button">Ver</button> <button onclick="eliminarBD(this)">Eliminar</button>';
+  // wire view button to open modal for this row
+  tdAcc.querySelector('button').addEventListener('click', ()=> showSpecModal(tr));
+  tr.appendChild(tdAcc);
+
+      tbodyBD.appendChild(tr);
+      // allow clicking a row to preview; add a simple selected class
+      tr.addEventListener('click', ()=>{
+        Array.from(tbodyBD.children).forEach(r=>r.classList && r.classList.remove('selected'));
+        tr.classList.add('selected');
+        mostrarPreviewFila(tr);
+      });
+      // update summary cards after adding
+      updateSummaryCards();
+      actualizarSelectBD();
+      // attach input listeners to save changes and recalc costs
+      Array.from(tr.children).forEach((cell, idx)=>{
+        cell.addEventListener('input', ()=>{
+          // recalc cost if related
+          if(BD_HEADERS[idx] === 'COSTO_UNITARIO' || BD_HEADERS[idx] === 'PESO_FINAL') recalcularCostoFila(tr);
+          saveBDToLocalStorage();
+        });
+      });
+    }
+
+  function eliminarBD(btn){ btn.closest('tr').remove(); actualizarSelectBD(); saveBDToLocalStorage(); }
+
+  function limpiarBD(){ tbodyBD.innerHTML = ''; actualizarSelectBD(); saveBDToLocalStorage(); }
+
+    function idRandom(len=5){ return Math.random().toString(36).slice(2,2+len).toUpperCase(); }
+
+    // generate moles (ampliado) with separate temp/time/humidity and other fields
+    function generar15Moles(){
+      limpiarBD();
+      // ampliado: más tipos para ofrecer variedad
+      const tipos = [
+        'Poblano','Negro (Oaxaca)','Verde','Almendrado','Coloradito','Chichilo',
+        'Ranchero','Manchamanteles','Prieto','De Olla','Blanco','Rojo Especial',
+        'Artesanal','Yucateco','Tradicional','Michoacano','Tamalero','De Cacahuate',
+        'De Piñón','Mole de Xico','Enmolado de Pollo','Pipian Verde','Mole de Cacahuate'
+      ];
+      const proveedores = ['Prov A','Prov B','Prov C','Prov D','Prov E'];
+      // generar exactamente 15 moles
+      for(let i=0;i<15;i++){
+        const cod = `M${String(i+1).padStart(3,'0')}${idRandom(2)}`;
+        const tipo = tipos[i % tipos.length];
+        const temp = 78 + Math.floor(Math.random()*25); // rango 78-102
+        const time = 50 + Math.floor(Math.random()*140); // 50-190 min
+        const hum = 15 + Math.floor(Math.random()*30); // 15-45 %
+        const costUnit = Math.round((18 + Math.random()*90) * 100) / 100; // $/kg
+        const peso = Math.round((15 + Math.random()*90) * 100) / 100; // kg
+        const costoTotal = Math.round(costUnit * peso * 100) / 100;
+        agregarRegistroBD({
+          'COD': cod,
+          'TIPO_MOLE': tipo,
+          'RECETA': `Receta ${i+1}`,
+          'MOLDE': (i%2===0)?'Olla 25L':'Molde Acero 20L',
+          'NO_EMPLEADOS': 2 + Math.floor(Math.random()*6),
+          'TEMPERATURA': temp,
+          'TIEMPO': time,
+          'HUMEDAD': hum,
+          'COSTO_UNITARIO': costUnit,
+          'PESO_FINAL': peso,
+          'COSTO_TOTAL': costoTotal,
+          'RENDIMIENTO': Math.round(60 + Math.random()*30),
+          'RESPONSABLE': ['María','Carlos','Laura','José'][i%4],
+          'TURNO': (i%2===0)?'Matutino':'Vespertino',
+          'PLANTA': (i%3===0)?'Planta A':'Planta B',
+          'VISCOSIDAD': Math.round(800 + Math.random()*1500),
+          'PH': (5.2 + Math.random()*1.5).toFixed(2),
+          'COLOR': (i%2===0)?'Oscuro':'Claro',
+          'TIPO_MOLIENDA':'Fina',
+          'PROVEEDOR': proveedores[i%proveedores.length],
+          'MAQUINARIA': 'Cocedor 200L',
+          'TIPO_COCCION': (i%2===0)?'Hervido':'A vapor',
+          'NIVEL_PICOR': Math.ceil(Math.random()*10),
+          'ORIGEN_CACAO': (i%2===0)?'Chiapas':'Veracruz',
+          'TIPO_GRASA': (i%3===0)?'Manteca':'Aceite',
+          'FECHA_CONTROL_QC': new Date().toISOString().slice(0,10),
+          'TIPOS_CHILES': (i%3===0)?'Ancho, Pasilla':(i%3===1)?'Mulato, Puya':'Chipotle',
+          'TIPO_CHOCOLATE': (i%2===0)?'Oscuro 70%':'Oscuro 55%',
+          'INGREDIENTES': 'Chile, chocolate, especias, masa, sal',
+          'ORIGEN_INGREDIENTES': (i%2===0)?'Local':'Importado',
+          'GRADO_TOSTADO': (i%2===0)?'Medio':'Alto',
+          'FECHA_CADUCIDAD': new Date(Date.now() + 1000*60*60*24*180).toISOString().slice(0,10),
+          // nuevas especificaciones
+          'AROMA': (i%2===0)?'Cacao intenso con especias':'Ahumado y picante',
+          'TEXTURA': (i%2===0)?'Suave y homogénea':'Densa con pequeñas fibras',
+          'ALERGENOS': (i%4===0)?'Ninguno':'Contiene cacahuate',
+          'CERTIFICACIONES': (i%3===0)?'ORG, SUST':'',
+          'BATCH': `BATCH-${String(1000+i)}`,
+          'STORAGE_TEMP': (5 + Math.floor(Math.random()*10)) + ' °C',
+          'NOTAS': `Simulación ${i+1}: observaciones breves.`
+        });
+      }
+    }
+
+    function formatMoney(n){ return '$' + Number(n||0).toFixed(2); }
+
+    function recalcularCostoFila(tr){
+      if(!tr) return;
+      // COSTO_UNITARIO index and PESO_FINAL index
+      const headers = BD_HEADERS;
+      const iCostUnit = headers.indexOf('COSTO_UNITARIO');
+      const iPeso = headers.indexOf('PESO_FINAL');
+      const iCostTotal = headers.indexOf('COSTO_TOTAL');
+
+      const unitCell = tr.children[iCostUnit];
+      const pesoCell = tr.children[iPeso];
+      const totalCell = tr.children[iCostTotal];
+
+      const unit = parseFloat(unitCell.textContent.trim()) || parseFloat((unitCell.querySelector('input')||{}).value) || 0;
+      const peso = parseFloat(pesoCell.textContent.trim()) || parseFloat((pesoCell.querySelector('input')||{}).value) || 0;
+      const total = unit * peso;
+      if(totalCell){
+        totalCell.textContent = formatMoney(total);
+      }
+      // refresh summary since cost changed
+      updateSummaryCards();
+    }
+
+    function descargarCSV(tipo){
+      if(tipo==='bd'){
+        const rows = Array.from(tbodyBD.querySelectorAll('tr'));
+        let csv = BD_HEADERS.join(',') + '\n';
+        rows.forEach(r=>{
+          const vals = BD_HEADERS.map((h,idx)=> {
+            const cell = r.children[idx];
+            let txt = cell ? cell.textContent.replace(/"/g,'""').trim() : '';
+            // remove $ from COSTO_TOTAL
+            if(h==='COSTO_TOTAL') txt = txt.replace(/\$/g,'');
+            return `"${txt}"`;
+          });
+          csv += vals.join(',') + '\n';
+        });
+        const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='bd_moles.csv'; a.click(); URL.revokeObjectURL(url);
+        // ensure summary updated after export (no-op but keep consistent)
+        updateSummaryCards();
+      }
+    }
+
+    function importarCSV(e){
+      const f = e.target.files[0]; if(!f) return;
+      const reader = new FileReader();
+      reader.onload = function(){
+        const text = reader.result;
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        if(lines.length === 0) return alert('Archivo vacío');
+        // parse header and normalize
+        const rawHeader = lines[0].split(',').map(h=>h.replace(/\"/g,'').trim());
+        const header = rawHeader.map(h => h.toUpperCase());
+        // check how many expected headers are present
+        const presentCount = BD_HEADERS.reduce((c, h) => header.includes(h) ? c+1 : c, 0);
+        if(presentCount / BD_HEADERS.length < 0.6){
+          return alert('Encabezado CSV no coincide con el formato esperado. Asegúrese de incluir columnas como: ' + BD_HEADERS.slice(0,6).join(', '));
+        }
+        const rows = lines.slice(1);
+        limpiarBD();
+        rows.forEach(line=>{
+          const cols = parseCSVLine(line);
+          // if header order matches expected exactly, map directly
+          const obj = {};
+          if(cols.length >= BD_HEADERS.length && header.length >= BD_HEADERS.length && BD_HEADERS.every((h,i)=> header[i] === h)){
+            BD_HEADERS.forEach((h,i)=> obj[h] = cols[i] || '');
+          }else{
+            // map by header names positions
+            BD_HEADERS.forEach((h)=>{
+              const hi = header.findIndex(x => x === h);
+              if(hi >= 0) obj[h] = cols[hi] || '';
+              else obj[h] = '';
+            });
+          }
+          agregarRegistroBD(obj);
+        });
+      };
+      reader.readAsText(f);
+    }
+
+    function parseCSVLine(line){
+      const re = /\s*(?:"([^"]*(?:""[^"]*)*)"|([^,]*))(?:,|$)/g; const arr=[]; let m;
+      while((m=re.exec(line))!==null){ arr.push(m[1]?m[1].replace(/""/g,'"'):m[2]||''); }
+      return arr;
+    }
+
+    function filtrarBD(){ const q=document.getElementById('buscarBD').value.toLowerCase(); Array.from(tbodyBD.querySelectorAll('tr')).forEach(r=>{ const text = Array.from(r.children).map(c=>c.textContent.toLowerCase()).join('|'); r.style.display = text.includes(q)?'':'none'; }); }
+
+    function seleccionarPrimero(){ const first = tbodyBD.querySelector('tr'); if(first){ const cod = first.children[0].textContent.trim(); abrirControlCon(cod); } }
+
+    // ---------- Navegación entre partes ----------
+    btnGoto.addEventListener('click', ()=>{ panelBD.classList.add('hidden'); panelControl.classList.remove('hidden'); btnGoto.style.display='none'; btnVolver.style.display='inline-block'; actualizarSelectBD(); });
+    btnVolver.addEventListener('click', ()=>{ panelBD.classList.remove('hidden'); panelControl.classList.add('hidden'); btnGoto.style.display='inline-block'; btnVolver.style.display='none';
+      const panelTitle = document.getElementById('panelControlTitle'); if(panelTitle) panelTitle.textContent = 'Hoja de Control — Proceso, Plan y Registro';
+    });
+
+    function abrirControlCon(cod){ btnGoto.click(); setTimeout(()=>{ selectBD.value=cod; cargarDesdeBD(); }, 150); }
+
+    // ---------- Hoja de control: procesos y plan ----------
+    const tbodyProc = document.querySelector('#tablaProcesos tbody');
+    const tbodyPlan = document.querySelector('#tablaPlan tbody');
+    const registrosControl = [];
+
+    function agregarPasoControl(act='',time=10,res='Operador'){ const idx=tbodyProc.children.length+1; const tr=document.createElement('tr'); tr.innerHTML=`<td>${idx}</td><td><input value="${act}"></td><td><input type=number value="${time}"></td><td><input value="${res}"></td><td><input placeholder='vars'></td><td><button onclick=eliminarPasoControl(this)>Eliminar</button></td>`; tbodyProc.appendChild(tr); }
+    function eliminarPasoControl(btn){ btn.closest('tr').remove(); Array.from(tbodyProc.children).forEach((r,i)=>r.children[0].textContent=i+1); }
+    function limpiarProcesos(){ tbodyProc.innerHTML=''; }
+
+    function agregarPlanControl(paso='',punto='',limite='',freq='Diaria',resp='Supervisor'){ const tr=document.createElement('tr'); tr.innerHTML=`<td><input value="${paso}"></td><td><input value="${punto}"></td><td><input value="${limite}"></td><td><input value="${freq}"></td><td><input value="${resp}"></td><td class='muted'>-</td><td><button onclick=eliminarPlan(this)>Eliminar</button></td>`; tbodyPlan.appendChild(tr); }
+    function eliminarPlan(btn){ btn.closest('tr').remove(); }
+
+    // ---------- Cargar desde BD ----------
+    function cargarDesdeBD(){
+      const cod = selectBD.value; if(!cod) return;
+      const filas = Array.from(tbodyBD.children);
+      const f = filas.find(r => r.children[0].textContent.trim() === cod);
+      if(!f) return;
+      // update panel title with mole name and code
+      const panelTitle = document.getElementById('panelControlTitle');
+      const tipo = (f.children[BD_HEADERS.indexOf('TIPO_MOLE')] ? f.children[BD_HEADERS.indexOf('TIPO_MOLE')].textContent.trim() : '—');
+      // show the mole name in the control panel field (nuevo)
+      const tipoInput = document.getElementById('controlTipoMole');
+      if(tipoInput) tipoInput.value = tipo;
+      if(panelTitle) panelTitle.textContent = `Hoja de Control — ${tipo} (${cod})`;
+      // Map BD_HEADERS to control inputs where relevant
+      // Load molde, operador defaults, and pre-fill steps from RECETA (comma separated)
+      document.getElementById('controlMolde').value = f.children[3].textContent.trim() || '';
+      document.getElementById('controlOperador').value = f.children[12].textContent.trim() || '';
+      // load procesa steps from RECETA
+      limpiarProcesos(); tbodyPlan.innerHTML = '';
+      const receta = f.children[1].textContent || f.children[2].textContent || '';
+      (receta || '').toString().split(',').map(s=>s.trim()).filter(Boolean).forEach(p => agregarPasoControl(p,10,'Operador'));
+      // add a PlanControl row from PLAN_CONTROL field if present (we use NOTAS as fallback)
+  const idxNotas = BD_HEADERS.indexOf('NOTAS');
+  const notas = (idxNotas >= 0 && f.children[idxNotas]) ? f.children[idxNotas].textContent : '';
+      if(notas) agregarPlanControl('General', notas, 'Verificar', 'Cada lote', 'Supervisor');
+      // pre-fill measurements (Temp/Time/Hum) in control inputs
+      const tempVal = f.children[5].textContent.trim();
+      const timeVal = f.children[6].textContent.trim();
+      const humVal = f.children[7].textContent.trim();
+      document.getElementById('regTemp').value = tempVal;
+      document.getElementById('regTime').value = timeVal;
+      document.getElementById('regHum').value = humVal;
+      // pre-fill peso and cost unit if present
+      document.getElementById('regPeso').value = f.children[9].textContent.trim().replace(/[^0-9\.\-]/g,'') || '';
+      document.getElementById('regCostUnit').value = f.children[8].textContent.trim().replace(/[^0-9\.\-]/g,'') || '';
+      // update costo total field
+      calcularCostoControlInputs();
+
+      // --- NUEVO: mostrar especificaciones completas en la sección correspondiente ---
+      mostrarEspecificacionesDesdeFila(f);
+    }
+
+    // ---------- Registro de lote y análisis ----------
+    function calcularCostoControlInputs(){
+      const peso = parseFloat(document.getElementById('regPeso').value) || 0;
+      const unit = parseFloat(document.getElementById('regCostUnit').value) || 0;
+      const total = peso * unit;
+      document.getElementById('regCostTotal').value = total ? total.toFixed(2) : '';
+    }
+    document.getElementById('regPeso').addEventListener('input', calcularCostoControlInputs);
+    document.getElementById('regCostUnit').addEventListener('input', calcularCostoControlInputs);
+
+    function registrarLoteControl(){
+      const id = document.getElementById('regLoteId').value || ('L'+(registrosControl.length+1));
+      const fecha = document.getElementById('regLoteFecha').value || new Date().toISOString().slice(0,10);
+      const por = Number(document.getElementById('regLotePorciones').value) || 10;
+      const temp = Number(document.getElementById('regTemp').value) || 0;
+      const time = Number(document.getElementById('regTime').value) || 0;
+      const hum = Number(document.getElementById('regHum').value) || 0;
+      const peso = Number(document.getElementById('regPeso').value) || 0;
+      const costUnit = Number(document.getElementById('regCostUnit').value) || 0;
+      const costTot = Number((peso * costUnit).toFixed(2)) || 0;
+      const molde = document.getElementById('controlMolde').value || '';
+      const operador = document.getElementById('controlOperador').value || '';
+      registrosControl.push({id,fecha,por,temp,time,hum,peso,costUnit,costTot,molde,operador});
+      renderRegistros();
+      calcularEstadisticas();
+      // also update COSTO_TOTAL in BD if a BD row selected
+      const codigoSel = selectBD.value;
+      if(codigoSel){
+        const filas = Array.from(tbodyBD.children);
+        const f = filas.find(r => r.children[0].textContent.trim() === codigoSel);
+        if(f){
+          // update peso and costunit and costtotal cells in BD row
+          const iPeso = BD_HEADERS.indexOf('PESO_FINAL');
+          const iUnit = BD_HEADERS.indexOf('COSTO_UNITARIO');
+          const iTotal = BD_HEADERS.indexOf('COSTO_TOTAL');
+          f.children[iPeso].textContent = peso;
+          f.children[iUnit].textContent = costUnit;
+          f.children[iTotal].textContent = formatMoney(costTot);
+        }
+      }
+    }
+
+    function renderRegistros(){
+      const div = document.getElementById('tablaRegistrosControl');
+      let html = '<table><thead><tr><th>Lote</th><th>Fecha</th><th>Temp</th><th>Time</th><th>Hum</th><th>Peso(kg)</th><th>Costo unit</th><th>Costo total</th><th>Molde</th><th>Operador</th></tr></thead><tbody>';
+      registrosControl.slice().reverse().forEach(r=>{
+        html += `<tr><td>${r.id}</td><td>${r.fecha}</td><td>${r.temp}</td><td>${r.time}</td><td>${r.hum}</td><td>${r.peso}</td><td>${r.costUnit}</td><td>${r.costTot}</td><td>${r.molde}</td><td>${r.operador}</td></tr>`;
+      });
+      html += '</tbody></table>';
+      div.innerHTML = html;
+    }
+
+    function calcularEstadisticas(){
+      if(registrosControl.length === 0){
+        document.getElementById('avgTemp').textContent = '—';
+        document.getElementById('stdTemp').textContent = '—';
+        document.getElementById('pctFuera').textContent = '—';
+        return;
+      }
+      const temps = registrosControl.map(r=>r.temp);
+      const n = temps.length;
+      const avg = temps.reduce((a,b)=>a+b,0)/n;
+      const variance = temps.reduce((a,b)=>a+Math.pow(b-avg,2),0)/n;
+      const std = Math.sqrt(variance);
+      const limInf = 80, limSup = 90;
+      const fuera = temps.filter(t=>t<limInf || t>limSup).length;
+      document.getElementById('avgTemp').textContent = avg.toFixed(2) + ' °C';
+      document.getElementById('stdTemp').textContent = std.toFixed(2);
+      document.getElementById('pctFuera').textContent = ((fuera/n)*100).toFixed(1) + ' %';
+    }
+
+    function exportarRegistros(){ if(registrosControl.length===0) return alert('No hay registros'); let csv='Lote,Fecha,Porciones,Temp,Time,Hum,Peso,CostUnit,CostTotal,Molde,Operador\n'; registrosControl.forEach(r=>{ csv+=`${r.id},${r.fecha},${r.por},${r.temp},${r.time},${r.hum},${r.peso},${r.costUnit},${r.costTot},${r.molde},${r.operador}\n`; }); const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='registros_control.csv'; a.click(); URL.revokeObjectURL(url); }
+
+    // ---------- Helpers ----------
+  function eliminarBDfilaByCod(cod){ Array.from(tbodyBD.children).forEach(r=>{ if(r.children[0].textContent.trim()===cod) r.remove(); }); actualizarSelectBD(); saveBDToLocalStorage(); }
+    function abrirControlCon(cod){ btnGoto.click(); setTimeout(()=>{ selectBD.value=cod; cargarDesdeBD(); },150); }
+
+      // Update the summary cards based on current BD rows
+      function updateSummaryCards(){
+        try{
+          const rows = Array.from(tbodyBD.querySelectorAll('tr'));
+          const count = rows.length;
+          let sumTemp = 0, tempCount = 0, sumUnit = 0, sumTotal = 0;
+          rows.forEach(r=>{
+            const t = parseFloat((r.children[BD_HEADERS.indexOf('TEMPERATURA')]||{}).textContent) || NaN;
+            if(!isNaN(t)){ sumTemp += t; tempCount++; }
+            const unit = parseFloat(((r.children[BD_HEADERS.indexOf('COSTO_UNITARIO')]||{}).textContent || '').replace(/[^0-9\.-]/g,'')) || 0;
+            sumUnit += unit;
+            const tot = parseFloat(((r.children[BD_HEADERS.indexOf('COSTO_TOTAL')]||{}).textContent || '').replace(/[^0-9\.-]/g,'')) || 0;
+            sumTotal += tot;
+          });
+          const elCount = document.getElementById('cardCount'); if(elCount) elCount.textContent = count;
+          const elAvgTemp = document.getElementById('cardAvgTemp'); if(elAvgTemp) elAvgTemp.textContent = tempCount? (sumTemp/tempCount).toFixed(1)+' °C':'—';
+          const elAvgCost = document.getElementById('cardAvgCost'); if(elAvgCost) elAvgCost.textContent = '$'+(count? (sumUnit/count).toFixed(2):'0.00');
+          const elTotal = document.getElementById('cardTotalCost'); if(elTotal) elTotal.textContent = '$'+sumTotal.toFixed(2);
+        }catch(e){ console.warn('updateSummaryCards err', e); }
+      }
+
+      // Show a compact preview of a BD row in the aside preview panel
+      function mostrarPreviewFila(fila){
+        try{
+          const cont = document.getElementById('previewContent'); if(!cont) return;
+          if(!fila){ cont.innerHTML = 'Selecciona un registro para ver detalles.'; return; }
+          const keys = ['COD','TIPO_MOLE','MOLDE','TEMPERATURA','TIEMPO','HUMEDAD','PESO_FINAL','COSTO_UNITARIO','COSTO_TOTAL'];
+          const pieces = keys.map(k=>{
+            const idx = BD_HEADERS.indexOf(k);
+            const val = (idx >= 0 && fila.children[idx]) ? fila.children[idx].textContent.trim() : '';
+            return `<div><strong>${k.replaceAll('_',' ')}:</strong> <span class="muted-text">${val||'—'}</span></div>`;
+          });
+          cont.innerHTML = pieces.join('');
+        }catch(e){ console.warn('mostrarPreviewFila err', e); }
+      }
+
+      // Toggle aside panel visibility to allow main panel to expand
+      function toggleAside(){
+        try{
+          const split = document.querySelector('.split');
+          const btn = document.getElementById('btnToggleAside');
+          if(!split) return;
+          if(split.classList.contains('aside-hidden')){
+            split.classList.remove('aside-hidden');
+            if(btn) btn.textContent = 'Ocultar panel';
+          }else{
+            split.classList.add('aside-hidden');
+            if(btn) btn.textContent = 'Mostrar panel';
+          }
+        }catch(e){ console.warn('toggleAside err', e); }
+      }
+
+    // ---------- NUEVAS FUNCIONES: mostrar especificaciones ----------
+    function mostrarEspecificacionesDesdeFila(filaTr){
+      try{
+        const cont = document.getElementById('contenidoEspecificaciones');
+        const pieces = [];
+        // Build display order including the new spec fields; use BD_HEADERS to find indexes dynamically
+        const keysToShow = ['COD','TIPO_MOLE','RECETA','MOLDE','NO_EMPLEADOS','TEMPERATURA','TIEMPO','HUMEDAD','COLOR','PH','VISCOSIDAD','TIPOS_CHILES','TIPO_CHOCOLATE','INGREDIENTES','ORIGEN_INGREDIENTES','GRADO_TOSTADO','FECHA_CADUCIDAD','PROVEEDOR','MAQUINARIA','TIPO_COCCION','NIVEL_PICOR','ORIGEN_CACAO','TIPO_GRASA','FECHA_CONTROL_QC','NOTAS'];
+        keysToShow.forEach(key => {
+          const idx = BD_HEADERS.indexOf(key);
+          const cell = (idx >= 0 && filaTr.children[idx]) ? filaTr.children[idx] : null;
+          const val = cell ? cell.textContent.trim() : '';
+          pieces.push(`<div><strong>${key.replaceAll('_',' ')}:</strong> ${val || '—'}</div>`);
+          // prefill some spec inputs if empty
+          if(key === 'COLOR' && document.getElementById('specColor').value === '') document.getElementById('specColor').value = val || '';
+          if(key === 'PH' && document.getElementById('specPH').value === '') document.getElementById('specPH').value = val || '';
+          if(key === 'VISCOSIDAD' && document.getElementById('specVisc').value === '') document.getElementById('specVisc').value = val || '';
+          if(key === 'NIVEL_PICOR' && document.getElementById('specPicor').value === '') document.getElementById('specPicor').value = val || '';
+          if(key === 'TIPOS_CHILES' && document.getElementById('specChiles').value === '') document.getElementById('specChiles').value = val || '';
+          if(key === 'TIPO_CHOCOLATE' && document.getElementById('specChocolate').value === '') document.getElementById('specChocolate').value = val || '';
+          if(key === 'INGREDIENTES' && document.getElementById('specIngredientes').value === '') document.getElementById('specIngredientes').value = val || '';
+          if(key === 'ORIGEN_INGREDIENTES' && document.getElementById('specOrigenIng').value === '') document.getElementById('specOrigenIng').value = val || '';
+          if(key === 'GRADO_TOSTADO' && document.getElementById('specTostado').value === '') document.getElementById('specTostado').value = val || '';
+          if(key === 'FECHA_CADUCIDAD' && document.getElementById('specCaducidad').value === '') document.getElementById('specCaducidad').value = val || '';
+        });
+        cont.innerHTML = pieces.join('');
+      }catch(e){
+        console.warn('Error mostrando especificaciones:', e);
+      }
+    }
+
+    // ---------- Persistencia y Modal de Hoja de Control ----------
+    const BD_STORE_KEY = 'bd_moles_store_v1';
+
+    function saveBDToLocalStorage(){
+      try{
+        const rows = Array.from(tbodyBD.querySelectorAll('tr'));
+        const data = rows.map(r => BD_HEADERS.map((h,idx)=> (r.children[idx] ? r.children[idx].textContent.trim() : '')) );
+        localStorage.setItem(BD_STORE_KEY, JSON.stringify(data));
+        // also update select options
+        actualizarSelectBD();
+        // refresh summary cards
+        updateSummaryCards();
+      }catch(e){ console.warn('saveBD error', e); }
+    }
+
+    function loadBDFromLocalStorage(){
+      try{
+        const raw = localStorage.getItem(BD_STORE_KEY);
+        if(!raw) return false;
+        const data = JSON.parse(raw);
+        if(!Array.isArray(data)) return false;
+        // If it's an array of objects, convert to array-of-arrays
+        const normalized = data.map(row => {
+          if(Array.isArray(row)){
+            // pad to BD_HEADERS length
+            const copy = row.slice(0);
+            while(copy.length < BD_HEADERS.length) copy.push('');
+            return copy.slice(0, BD_HEADERS.length);
+          }
+          if(row && typeof row === 'object'){
+            return BD_HEADERS.map(h => (row[h] !== undefined ? String(row[h]) : ''));
+          }
+          // otherwise unknown type -> create empty row
+          return BD_HEADERS.map(()=> '');
+        });
+        // save normalized back and load into table
+        localStorage.setItem(BD_STORE_KEY, JSON.stringify(normalized));
+        limpiarBD();
+        normalized.forEach(arr => {
+          const obj = {};
+          BD_HEADERS.forEach((h,i)=> obj[h] = arr[i] || '');
+          agregarRegistroBD(obj);
+        });
+        return true;
+      }catch(e){ console.warn('loadBD error', e); return false; }
+    }
+
+    function normalizeAndSaveBD(){
+      try{
+        const raw = localStorage.getItem(BD_STORE_KEY);
+        if(!raw) return alert('No hay datos guardados para normalizar.');
+        let data = JSON.parse(raw);
+        if(!Array.isArray(data)) return alert('Formato de datos inesperado en localStorage.');
+        const normalized = data.map(row => {
+          if(Array.isArray(row)){
+            const copy = row.slice(0);
+            while(copy.length < BD_HEADERS.length) copy.push('');
+            return copy.slice(0, BD_HEADERS.length);
+          }
+          if(row && typeof row === 'object'){
+            return BD_HEADERS.map(h => (row[h] !== undefined ? String(row[h]) : ''));
+          }
+          return BD_HEADERS.map(()=> '');
+        });
+        localStorage.setItem(BD_STORE_KEY, JSON.stringify(normalized));
+        // reload UI
+        limpiarBD();
+        normalized.forEach(arr => {
+          const obj = {};
+          BD_HEADERS.forEach((h,i)=> obj[h] = arr[i] || '');
+          agregarRegistroBD(obj);
+        });
+        alert('Esquema BD actualizado. Registros normalizados a la versión actual.');
+        return true;
+      }catch(e){ console.warn('normalize error', e); alert('Error al normalizar BD: '+e.message); return false; }
+    }
+
+    function showSpecModal(tr){
+      try{
+        if(!tr) return;
+        const cont = document.getElementById('modalSpec');
+        const content = document.getElementById('modalSpecContent');
+        const barcodeDiv = document.getElementById('modalBarcode');
+        const titleEl = document.getElementById('modalSpecTitle');
+        // build key/value list
+        const pieces = [];
+        BD_HEADERS.forEach((h, idx) => {
+          const cell = tr.children[idx];
+          const val = cell ? cell.textContent.trim() : '';
+          pieces.push(`<div><strong>${h.replaceAll('_',' ')}:</strong> ${val || '—'}</div>`);
+        });
+  content.innerHTML = pieces.join('');
+        // render barcode for COD (first cell)
+        barcodeDiv.innerHTML = '';
+        const cod = (tr.children[0] ? tr.children[0].textContent.trim() : '') || ('ID'+Date.now());
+  const tipo = (tr.children[BD_HEADERS.indexOf('TIPO_MOLE')] ? tr.children[BD_HEADERS.indexOf('TIPO_MOLE')].textContent.trim() : '—');
+  if(titleEl) titleEl.textContent = `Hoja de Control — ${tipo} (${cod})`;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('id','modalBarcodeSvg');
+        barcodeDiv.appendChild(svg);
+        // Use JsBarcode if available
+        if(window.JsBarcode){
+          try{ JsBarcode(svg, cod, {format:'CODE128', displayValue:true, fontSize:14}); }catch(e){ console.warn('JsBarcode err', e); }
+        }else{
+          // fallback: show code text
+          barcodeDiv.innerHTML = `<div class="badge">${cod}</div>`;
+        }
+        // store reference to current row for export/print
+        cont.dataset.currentRowIndex = Array.from(tbodyBD.children).indexOf(tr);
+        cont.classList.remove('hidden'); cont.setAttribute('aria-hidden','false');
+      }catch(e){ console.warn('showSpecModal', e); }
+    }
+
+    function closeSpecModal(){
+      const cont = document.getElementById('modalSpec');
+      cont.classList.add('hidden'); cont.setAttribute('aria-hidden','true');
+      // reset modal title
+      const titleEl = document.getElementById('modalSpecTitle'); if(titleEl) titleEl.textContent = 'Hoja de Control — Registro';
+    }
+
+    function printSpecPopup(){
+      try{
+        const cont = document.getElementById('modalSpec');
+        const idx = Number(cont.dataset.currentRowIndex || -1);
+        if(idx < 0) return alert('No hay registro seleccionado para imprimir.');
+        const tr = tbodyBD.children[idx];
+        if(!tr) return alert('Registro no encontrado.');
+        // build a printable window with content
+        const specHtml = document.getElementById('modalSpecContent').innerHTML;
+        const headerHtml = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div>
+              <h1 style=\"margin:0;font-size:18px;font-weight:700\">Hoja de Control</h1>
+              <div style=\"color:#475569;font-size:12px\">Registro: ${(tr.children[0]?tr.children[0].textContent.trim():'')} — ${(tr.children[BD_HEADERS.indexOf('TIPO_MOLE')]?tr.children[BD_HEADERS.indexOf('TIPO_MOLE')].textContent.trim():'')}</div>
+            </div>
+            <div style=\"text-align:right;color:#6b7280;font-size:12px\">Generado: ${new Date().toLocaleString()}</div>
+          </div>`;
+        const styles = `
+          <style>
+            @page { size: A4; margin: 18mm; }
+            body{font-family:Inter, Arial, sans-serif; color:#0f172a; margin:0; padding:18px}
+            h1{font-size:18px;margin:0}
+            .spec-grid{display:block}
+            .spec-grid div{margin-bottom:8px;font-size:13px}
+            table{width:100%;border-collapse:collapse;margin-top:12px}
+            th,td{padding:8px;border:1px solid #e6eef6;text-align:left;font-size:12px}
+            .muted{color:#6b7280;font-size:12px}
+          </style>
+        `;
+        const html = `<!doctype html><html><head><meta charset="utf-8"><title>Imprimir Hoja de Control</title>${styles}</head><body>${headerHtml}${specHtml}</body></html>`;
+        const w = window.open('','_blank','width=900,height=700');
+        w.document.open(); w.document.write(html); w.document.close();
+        // wait until new window renders then print
+        w.onload = function(){ setTimeout(()=>{ w.focus(); w.print(); },200); };
+      }catch(e){ console.warn('printSpecPopup', e); }
+    }
+
+    // Print full Hoja de Control (A4) using data from selected BD and control inputs
+    function printControlSheet(){
+      try{
+        // small helper to avoid injecting unescaped HTML into the print string
+        function escapeHtml(s){ return (s===null||s===undefined)?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+        // gather values similarly to exportControlPDF
+        const cod = selectBD.value || '';
+        const title = document.getElementById('panelControlTitle') ? document.getElementById('panelControlTitle').textContent.trim() : 'Hoja de Control';
+        const tipo = document.getElementById('controlTipoMole') ? document.getElementById('controlTipoMole').value : '';
+        const molde = document.getElementById('controlMolde').value || '';
+        const operador = document.getElementById('controlOperador').value || '';
+        const specs = {
+          color: document.getElementById('specColor').value || '',
+          textura: document.getElementById('specTextura').value || '',
+          aroma: document.getElementById('specAroma').value || '',
+          ph: document.getElementById('specPH').value || '',
+          visc: document.getElementById('specVisc').value || '',
+          picor: document.getElementById('specPicor').value || '',
+          ingredientes: document.getElementById('specIngredientes').value || '',
+          origen: document.getElementById('specOrigenIng').value || '',
+          tostado: document.getElementById('specTostado').value || '',
+          caducidad: document.getElementById('specCaducidad').value || '',
+          notas: document.getElementById('specNotasFinales').value || ''
+        };
+        const procRows = Array.from(document.querySelectorAll('#tablaProcesos tbody tr')).map(r=>{ const cells = Array.from(r.querySelectorAll('input')); return {accion: cells[0]?cells[0].value:'', tiempo: cells[1]?cells[1].value:'', responsable: cells[2]?cells[2].value:'', vars: cells[3]?cells[3].value:''}; });
+        const planRows = Array.from(document.querySelectorAll('#tablaPlan tbody tr')).map(r=>{ const inputs = Array.from(r.querySelectorAll('input')); return {paso: inputs[0]?inputs[0].value:'', punto: inputs[1]?inputs[1].value:'', limite: inputs[2]?inputs[2].value:'', frecuencia: inputs[3]?inputs[3].value:'', responsable: inputs[4]?inputs[4].value:'', resultado: r.children[5]?r.children[5].textContent.trim():'-'}; });
+        const regRows = registrosControl.slice().reverse();
+
+        const styles = `
+          <style>
+            @page{size:A4;margin:18mm}
+            body{font-family:Inter, Arial, sans-serif;color:#071024;margin:0;padding:18px}
+            h1{font-size:18px;margin:0}
+            .header{display:flex;justify-content:space-between;align-items:flex-end}
+            .section{margin-top:12px}
+            .spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+            table{width:100%;border-collapse:collapse;margin-top:8px}
+            th,td{border:1px solid #e6eef6;padding:6px;font-size:12px}
+            .muted{color:#6b7280;font-size:12px}
+            #printBarcode{width:220px;height:60px}
+          </style>
+        `;
+
+  // Build an HTML that mirrors the control panel layout as closely as possible (escape inserted values)
+  let html = '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title>' + styles + '</head><body>';
+  html += '<div class="header"><div><h1>' + escapeHtml(title) + '</h1><div class="muted">Código: ' + escapeHtml(cod) + ' — ' + escapeHtml(tipo) + '</div></div>';
+  html += '<div style="text-align:right"><svg id="printBarcode"></svg><div class="muted" style="margin-top:6px">Generado: ' + escapeHtml(new Date().toLocaleString()) + '</div></div></div>';
+
+  html += '<div class="section"><strong>Datos generales</strong><div class="muted">Molde: ' + escapeHtml(molde) + ' — Operador: ' + escapeHtml(operador) + '</div></div>';
+
+  html += '<div class="section"><strong>Especificaciones</strong><div class="spec-grid">';
+  for(const k in specs){ html += '<div><strong>' + escapeHtml(k.toUpperCase()) + ':</strong> ' + escapeHtml(specs[k] || '—') + '</div>'; }
+  html += '</div></div>';
+
+        html += '<div class="section"><strong>Hoja de procesos</strong><table><thead><tr><th>#</th><th>Acción</th><th>Tiempo (min)</th><th>Responsable</th><th>Variables</th></tr></thead><tbody>';
+        procRows.forEach((p,i)=> html += '<tr><td>' + (i+1) + '</td><td>' + escapeHtml(p.accion) + '</td><td>' + escapeHtml(p.tiempo) + '</td><td>' + escapeHtml(p.responsable) + '</td><td>' + escapeHtml(p.vars) + '</td></tr>');
+        html += '</tbody></table></div>';
+
+        html += '<div class="section"><strong>Plan de Control</strong><table><thead><tr><th>Paso</th><th>Punto crítico</th><th>Límite</th><th>Frecuencia</th><th>Responsable</th><th>Resultado</th></tr></thead><tbody>';
+        planRows.forEach(p=> html += '<tr><td>' + escapeHtml(p.paso) + '</td><td>' + escapeHtml(p.punto) + '</td><td>' + escapeHtml(p.limite) + '</td><td>' + escapeHtml(p.frecuencia) + '</td><td>' + escapeHtml(p.responsable) + '</td><td>' + escapeHtml(p.resultado) + '</td></tr>');
+        html += '</tbody></table></div>';
+
+        html += '<div class="section"><strong>Registros de lote</strong><table><thead><tr><th>Lote</th><th>Fecha</th><th>Temp</th><th>Time</th><th>Hum</th><th>Peso(kg)</th><th>Costo unit</th><th>Costo total</th><th>Molde</th><th>Operador</th></tr></thead><tbody>';
+        regRows.forEach(r=> html += '<tr><td>' + escapeHtml(r.id) + '</td><td>' + escapeHtml(r.fecha) + '</td><td>' + escapeHtml(String(r.temp)) + '</td><td>' + escapeHtml(String(r.time)) + '</td><td>' + escapeHtml(String(r.hum)) + '</td><td>' + escapeHtml(String(r.peso)) + '</td><td>' + escapeHtml(String(r.costUnit)) + '</td><td>' + escapeHtml(String(r.costTot)) + '</td><td>' + escapeHtml(r.molde) + '</td><td>' + escapeHtml(r.operador) + '</td></tr>');
+        html += '</tbody></table></div>';
+
+        html += '<div style="margin-top:18px;font-size:12px;color:#6b7280">Notas: ' + (specs.notas || '—') + '</div>';
+
+        html += '</body></html>';
+
+        const w = window.open('','_blank','width=900,height=700');
+        w.document.open(); w.document.write(html); w.document.close();
+
+        // Append script in the new window to load JsBarcode, render barcode and trigger print
+        try{
+          const s = w.document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js';
+          s.onload = function(){
+            try{
+              if(w && w.JsBarcode){
+                w.JsBarcode(w.document.getElementById('printBarcode'), cod || '', {format:'CODE128', displayValue:true, fontSize:14});
+              }
+            }catch(e){ console.warn('print window JsBarcode err', e); }
+            setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){ console.warn('print call err', e); } }, 250);
+          };
+          w.document.head.appendChild(s);
+        }catch(e){ console.warn('append script to print window err', e); }
+      }catch(e){ console.warn('printControlSheet err', e); alert('Error al generar la hoja de control para impresión.'); }
+    }
+
+    function exportCurrentSpecCSV(){
+      const cont = document.getElementById('modalSpec');
+      const idx = Number(cont.dataset.currentRowIndex || -1);
+      if(idx < 0) return alert('No hay registro seleccionado para exportar.');
+      const tr = tbodyBD.children[idx];
+      if(!tr) return alert('Registro no encontrado.');
+      let csv = BD_HEADERS.join(',') + '\n';
+      const vals = BD_HEADERS.map((h, i) => `"${(tr.children[i]?tr.children[i].textContent.replace(/"/g,'""'):'').trim()}"`);
+      csv += vals.join(',') + '\n';
+      const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='hoja_control_'+(tr.children[0]?tr.children[0].textContent.trim():'reg')+'.csv'; a.click(); URL.revokeObjectURL(url);
+      // also open print-friendly preview in new tab (optional) - small preview window
+      // comment this out if not desired automatically
+      // const printWin = window.open('','_blank','width=900,height=700'); printWin.document.write(`<pre>${csv}</pre>`);
+    }
+
+    // wire modal buttons
+    document.addEventListener('click', (e)=>{
+      if(e.target && e.target.id === 'btnCloseSpec') closeSpecModal();
+      if(e.target && e.target.id === 'btnPrintSpec') printSpecPopup();
+      if(e.target && e.target.id === 'btnExportSpec') exportCurrentSpecCSV();
+    });
+
+    // wire print control button
+    document.addEventListener('click', (e)=>{
+      if(e.target && e.target.id === 'btnPrintControl') printControlSheet();
+    });
+
+    // wire export PDF control button
+    document.addEventListener('click', (e)=>{
+      if(e.target && e.target.id === 'btnExportControlPDF') exportControlPDF();
+    });
+
+    // helper to get selected barcode width
+    function getSelectedBarcodeWidth(){
+      const sel = document.getElementById('selectBarcodeSize');
+      return sel ? Number(sel.value) : 220;
+    }
+
+    // Export the Hoja de Control as a PDF (A4) and trigger download using html2pdf
+    function exportControlPDF(){
+      try{
+        const cod = selectBD.value || '';
+        const filename = 'HojaControl_' + (cod || 'reg') + '.pdf';
+        // reuse data collection from printControlSheet
+        const title = document.getElementById('panelControlTitle') ? document.getElementById('panelControlTitle').textContent.trim() : 'Hoja de Control';
+        const tipo = document.getElementById('controlTipoMole') ? document.getElementById('controlTipoMole').value : '';
+        const molde = document.getElementById('controlMolde').value || '';
+        const operador = document.getElementById('controlOperador').value || '';
+        const specs = {
+          color: document.getElementById('specColor').value || '',
+          textura: document.getElementById('specTextura').value || '',
+          aroma: document.getElementById('specAroma').value || '',
+          ph: document.getElementById('specPH').value || '',
+          visc: document.getElementById('specVisc').value || '',
+          picor: document.getElementById('specPicor').value || '',
+          ingredientes: document.getElementById('specIngredientes').value || '',
+          origen: document.getElementById('specOrigenIng').value || '',
+          tostado: document.getElementById('specTostado').value || '',
+          caducidad: document.getElementById('specCaducidad').value || '',
+          notas: document.getElementById('specNotasFinales').value || ''
+        };
+        const procRows = Array.from(document.querySelectorAll('#tablaProcesos tbody tr')).map(r=>{ const cells = Array.from(r.querySelectorAll('input')); return {accion: cells[0]?cells[0].value:'', tiempo: cells[1]?cells[1].value:'', responsable: cells[2]?cells[2].value:'', vars: cells[3]?cells[3].value:''}; });
+        const planRows = Array.from(document.querySelectorAll('#tablaPlan tbody tr')).map(r=>{ const inputs = Array.from(r.querySelectorAll('input')); return {paso: inputs[0]?inputs[0].value:'', punto: inputs[1]?inputs[1].value:'', limite: inputs[2]?inputs[2].value:'', frecuencia: inputs[3]?inputs[3].value:'', responsable: inputs[4]?inputs[4].value:'', resultado: r.children[5]?r.children[5].textContent.trim():'-'}; });
+        const regRows = registrosControl.slice().reverse();
+
+        // build container element
+        const container = document.createElement('div');
+        container.style.width = '210mm';
+        container.style.padding = '18px';
+        container.style.boxSizing = 'border-box';
+        container.style.background = '#fff';
+        container.style.color = '#071024';
+        container.style.fontFamily = 'Inter, Arial, sans-serif';
+
+        // inline styles for the content (keeps PDF consistent)
+        const styleBlock = `
+          <style>
+            .header{display:flex;justify-content:space-between;align-items:flex-end}
+            .spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+            table{width:100%;border-collapse:collapse;margin-top:8px}
+            th,td{border:1px solid #e6eef6;padding:6px;font-size:12px}
+            .muted{color:#6b7280;font-size:12px}
+          </style>
+        `;
+
+        let inner = '';
+        inner += styleBlock;
+        inner += `<div class="header"><div><h1 style="margin:0;font-size:18px">${title}</h1><div class="muted">Código: ${cod} — ${tipo}</div></div><div style="text-align:right"><svg id="pdfBarcode"></svg><div class="muted" style="margin-top:6px">Generado: ${new Date().toLocaleString()}</div></div></div>`;
+        inner += `<div style="margin-top:12px"><strong>Datos generales</strong><div class="muted">Molde: ${molde} — Operador: ${operador}</div></div>`;
+        inner += `<div style="margin-top:12px"><strong>Especificaciones</strong><div class="spec-grid">`;
+        for(const k in specs){ inner += `<div><strong>${k.toUpperCase()}:</strong> ${specs[k] || '—'}</div>`; }
+        inner += `</div></div>`;
+        inner += `<div style="margin-top:12px"><strong>Hoja de procesos</strong><table><thead><tr><th>#</th><th>Acción</th><th>Tiempo (min)</th><th>Responsable</th><th>Variables</th></tr></thead><tbody>`;
+        procRows.forEach((p,i)=> inner += `<tr><td>${i+1}</td><td>${p.accion}</td><td>${p.tiempo}</td><td>${p.responsable}</td><td>${p.vars}</td></tr>`);
+        inner += `</tbody></table></div>`;
+        inner += `<div style="margin-top:12px"><strong>Plan de Control</strong><table><thead><tr><th>Paso</th><th>Punto crítico</th><th>Límite</th><th>Frecuencia</th><th>Responsable</th><th>Resultado</th></tr></thead><tbody>`;
+        planRows.forEach(p=> inner += `<tr><td>${p.paso}</td><td>${p.punto}</td><td>${p.limite}</td><td>${p.frecuencia}</td><td>${p.responsable}</td><td>${p.resultado}</td></tr>`);
+        inner += `</tbody></table></div>`;
+        inner += `<div style="margin-top:12px"><strong>Registros de lote</strong><table><thead><tr><th>Lote</th><th>Fecha</th><th>Temp</th><th>Time</th><th>Hum</th><th>Peso(kg)</th><th>Costo unit</th><th>Costo total</th><th>Molde</th><th>Operador</th></tr></thead><tbody>`;
+        regRows.forEach(r=> inner += `<tr><td>${r.id}</td><td>${r.fecha}</td><td>${r.temp}</td><td>${r.time}</td><td>${r.hum}</td><td>${r.peso}</td><td>${r.costUnit}</td><td>${r.costTot}</td><td>${r.molde}</td><td>${r.operador}</td></tr>`);
+        inner += `</tbody></table></div>`;
+        inner += `<div style="margin-top:18px;font-size:12px;color:#6b7280">Notas: ${specs.notas || '—'}</div>`;
+
+        container.innerHTML = inner;
+        container.style.position = 'fixed';
+        container.style.left = '-9999px';
+        document.body.appendChild(container);
+
+        // render barcode into the svg inside the container
+        const barcodeWidth = getSelectedBarcodeWidth();
+        try{
+          if(window.JsBarcode){ JsBarcode(container.querySelector('#pdfBarcode'), cod || '', {format:'CODE128', displayValue:true, fontSize:12, height:barcodeWidth/4, width:1}); }
+        }catch(e){ console.warn('JsBarcode error', e); }
+
+        // ensure html2pdf is available
+        if(typeof window.html2pdf !== 'function' && !window.html2pdf){
+          // load html2pdf dynamically then run
+          const s = document.createElement('script');
+          s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js';
+          s.onload = () => runHtml2Pdf();
+          document.head.appendChild(s);
+        }else{
+          runHtml2Pdf();
+        }
+
+        function runHtml2Pdf(){
+          const opt = { margin:10, filename: filename, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2, useCORS:true}, jsPDF:{unit:'mm', format:'a4', orientation:'portrait'} };
+          try{
+            window.html2pdf().set(opt).from(container).save().then(()=>{ setTimeout(()=>{ document.body.removeChild(container); },200); }).catch(err=>{ console.warn('html2pdf err', err); document.body.removeChild(container); alert('Error al generar PDF: '+err.message); });
+          }catch(e){ console.warn('html2pdf final err', e); document.body.removeChild(container); alert('Error al generar PDF.'); }
+        }
+
+      }catch(e){ console.warn('exportControlPDF err', e); alert('Error al preparar PDF: '+e.message); }
+    }
+
+
+    // Inicializar con registros: preferir carga desde localStorage, si no existen generar ejemplos
+    window.addEventListener('load', ()=>{
+      const ok = loadBDFromLocalStorage();
+      if(!ok){
+        generar15Moles();
+        saveBDToLocalStorage();
+      }
+      actualizarSelectBD();
+      // ensure summary and preview are correct on load
+      updateSummaryCards();
+      // if there is at least one row, select the first for preview
+      const first = tbodyBD.querySelector('tr'); if(first) mostrarPreviewFila(first);
+    });
+
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+</body>
+</html>
